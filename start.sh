@@ -19,6 +19,13 @@ endpoint = https://${R2_ACCOUNT_ID:-}.r2.cloudflarestorage.com
 acl = private
 no_check_bucket = true
 EOF
+cat > /etc/profile.d/r2env.sh <<ENV
+export R2_ACCESS_KEY="${R2_ACCESS_KEY:-}"
+export R2_SECRET_KEY="${R2_SECRET_KEY:-}"
+export R2_ACCOUNT_ID="${R2_ACCOUNT_ID:-}"
+export R2_BUCKET="${R2_BUCKET:-}"
+ENV
+chmod 600 /etc/profile.d/r2env.sh
 install -m 0755 /app/getmodel.sh /usr/local/bin/getmodel 2>/dev/null || true
 install -m 0755 /app/addmodel.sh /usr/local/bin/addmodel 2>/dev/null || true
 echo ">>> [3/4] Models"
