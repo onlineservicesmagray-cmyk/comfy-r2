@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 set -u
-echo ">>> [1/4] SSH"
+echo ">>> [1/5] SSH"
 mkdir -p /root/.ssh /run/sshd
 if [ -n "${PUBLIC_KEY:-}" ]; then
   echo "$PUBLIC_KEY" >> /root/.ssh/authorized_keys
   chmod 700 /root/.ssh; chmod 600 /root/.ssh/authorized_keys
 fi
 /usr/sbin/sshd || true
-echo ">>> [2/4] Configuring rclone for R2"
+echo ">>> [2/5] Configuring rclone for R2"
 mkdir -p /root/.config/rclone
 cat > /root/.config/rclone/rclone.conf <<EOF
 [r2]
@@ -28,13 +28,30 @@ ENV
 chmod 600 /etc/profile.d/r2env.sh
 install -m 0755 /app/getmodel.sh /usr/local/bin/getmodel 2>/dev/null || true
 install -m 0755 /app/addmodel.sh /usr/local/bin/addmodel 2>/dev/null || true
-echo ">>> [3/4] Models"
+echo ">>> [3/5] Studio"
+mkdir -p /root/.court-studio /root/.iq-studio
+if [ -x /opt/studio/venv/bin/python ]; then
+  if [ -n "${R2_BUCKET:-}" ]; then
+    rclone copyto "r2:${R2_BUCKET}/secrets/yt_cookies.txt" /root/yt_cookies.txt >/dev/null 2>&1 \
+      && echo "    cookies: ok" || echo "    cookies: none"
+  fi
+  (
+    if [ -n "${COURT_LICENSE_KEY:-}" ]; then
+      cd /root/court-studio && /opt/studio/venv/bin/python tools/license.py activate "$COURT_LICENSE_KEY" > /tmp/studio_boot.log 2>&1
+    fi
+    if [ -n "${INTERRO_LICENSE_KEY:-}" ]; then
+      cd /root/interrogation-studio && /opt/studio/venv/bin/python tools/license.py activate "$INTERRO_LICENSE_KEY" >> /tmp/studio_boot.log 2>&1
+    fi
+    touch /root/.studio_ready
+  ) &
+fi
+echo ">>> [4/5] Models"
 if [ -n "${MODELS:-}" ]; then
   echo "    auto-loading: ${MODELS}"
   /app/getmodel.sh ${MODELS} || echo "    (some bundles failed)"
 else
   echo "    booting empty (fast). Load one with:  getmodel <name>"
 fi
-echo ">>> [4/4] Starting ComfyUI on :8188"
+echo ">>> [5/5] Starting ComfyUI on :8188"
 cd /app/ComfyUI
 exec python main.py --listen 0.0.0.0 --port 8188
