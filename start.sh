@@ -35,6 +35,7 @@ if [ -x /opt/studio/venv/bin/python ]; then
     rclone copyto "r2:${R2_BUCKET}/secrets/yt_cookies.txt" /root/yt_cookies.txt >/dev/null 2>&1 \
       && echo "    cookies: ok" || echo "    cookies: none"
   fi
+  [ -f /root/yt_cookies.txt ] || touch /root/yt_cookies.txt
   (
     if [ -n "${COURT_LICENSE_KEY:-}" ]; then
       cd /root/court-studio && /opt/studio/venv/bin/python tools/license.py activate "$COURT_LICENSE_KEY" > /tmp/studio_boot.log 2>&1
