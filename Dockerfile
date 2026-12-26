@@ -23,8 +23,9 @@ RUN curl -fsSL https://github.com/denoland/deno/releases/latest/download/deno-x8
  && mkdir -p /opt/deno && unzip -o /tmp/deno.zip -d /opt/deno >/dev/null \
  && chmod +x /opt/deno/deno && ln -sf /opt/deno/deno /usr/local/bin/deno && rm /tmp/deno.zip \
  && /opt/deno/deno --version
-# Static ffmpeg with NVENC (GPU H.264) — far faster renders on GPU pods than the apt libx264 build
-RUN curl -fsSL https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-linux64-gpl.tar.xz -o /tmp/ff.tar.xz \
+# Static ffmpeg with NVENC (GPU H.264) — far faster renders on GPU pods than the apt libx264 build.
+# Pinned 2025-09-30 build: newer builds need NVENC API 13.1, RunPod driver only has 13.0.
+RUN curl -fsSL https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2025-09-30-13-19/ffmpeg-N-121271-g74115b017c-linux64-gpl.tar.xz -o /tmp/ff.tar.xz \
  && mkdir -p /opt/ffmpeg && tar -xf /tmp/ff.tar.xz -C /opt/ffmpeg --strip-components=1 \
  && ln -sf /opt/ffmpeg/bin/ffmpeg /usr/local/bin/ffmpeg \
  && ln -sf /opt/ffmpeg/bin/ffprobe /usr/local/bin/ffprobe \
