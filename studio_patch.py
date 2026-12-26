@@ -68,7 +68,7 @@ patch('interrogation-studio/studio/tools/common.py', [
      "        if _sh.which('ffmpeg'):\n"
      "            _e = _sp.run(['ffmpeg', '-hide_banner', '-encoders'], capture_output=True, text=True).stdout\n"
      "            if 'h264_nvenc' in _e:\n"
-     "                return ['-c:v', 'h264_nvenc', '-preset', 'p4', '-rc', 'vbr', '-cq', '20' if quality == 'high' else '26', '-b:v', '0', '-pix_fmt', 'yuv420p']\n"
+     "                return ['-c:v', 'h264_nvenc', '-preset', 'p4', '-rc', 'vbr', '-cq', '23' if quality == 'high' else '28', '-b:v', '0', '-pix_fmt', 'yuv420p']\n"
      "    except Exception:\n"
      "        pass\n"
      "    return ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20' if quality == 'high' else '26', '-pix_fmt', 'yuv420p']"),
