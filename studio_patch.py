@@ -59,4 +59,40 @@ patch('interrogation-studio/studio/tools/build.py', [
     ("workers = 2 if sys.platform == 'darwin' else max(1, (os.cpu_count() or 4) // 4)",
      "workers = 2 if sys.platform == 'darwin' else min(6, max(1, (os.cpu_count() or 4) // 4))"),
 ])
+
+# NVENC GPU encode (fast) — common.py h264_args uses h264_nvenc when available, else libx264
+patch('interrogation-studio/studio/tools/common.py', [
+    ("    return ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20' if quality == 'high' else '26', '-pix_fmt', 'yuv420p']",
+     "    try:\n"
+     "        import shutil as _sh, subprocess as _sp\n"
+     "        if _sh.which('ffmpeg'):\n"
+     "            _e = _sp.run(['ffmpeg', '-hide_banner', '-encoders'], capture_output=True, text=True).stdout\n"
+     "            if 'h264_nvenc' in _e:\n"
+     "                return ['-c:v', 'h264_nvenc', '-preset', 'p4', '-rc', 'vbr', '-cq', '20' if quality == 'high' else '26', '-b:v', '0', '-pix_fmt', 'yuv420p']\n"
+     "    except Exception:\n"
+     "        pass\n"
+     "    return ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20' if quality == 'high' else '26', '-pix_fmt', 'yuv420p']"),
+])
+
+# edge-tts: retry on hang/empty so voice.py never leaves a 0-byte block behind
+patch('interrogation-studio/studio/tools/voice.py', [
+    ("    for _ in range(3):   # edge kabhi kabhi \"NoAudioReceived\" deta hai \u2014 retry\n"
+     "        r = subprocess.run([*tool_cmd('edge-tts', 'edge_tts'), '--voice', voice or C.get('EDGE_VOICE') or 'en-US-AndrewMultilingualNeural',\n"
+     "                            '--rate', C.get('EDGE_RATE', '+0%'), '--text', text, '--write-media', out], capture_output=True, text=True)\n"
+     "        if r.returncode == 0:\n"
+     "            break\n"
+     "        time.sleep(3)\n"
+     "    if r.returncode != 0:\n"
+     "        sys.exit(f'\u274c edge-tts fail (pip3 install -U edge-tts): {r.stderr[-300:]}')",
+     "    for _ in range(4):   # edge kabhi kabhi hang / khali deta hai \u2014 retry\n"
+     "        try:\n"
+     "            r = subprocess.run([*tool_cmd('edge-tts', 'edge_tts'), '--voice', voice or C.get('EDGE_VOICE') or 'en-US-AndrewMultilingualNeural',\n"
+     "                                '--rate', C.get('EDGE_RATE', '+0%'), '--text', text, '--write-media', out], capture_output=True, text=True, timeout=180)\n"
+     "        except subprocess.TimeoutExpired:\n"
+     "            r = None\n"
+     "        if r is not None and r.returncode == 0 and os.path.exists(out) and os.path.getsize(out) >= 2000:\n"
+     "            return\n"
+     "        time.sleep(3)\n"
+     "    sys.exit(f'\u274c edge-tts fail (pip3 install -U edge-tts): {(r.stderr[-300:] if r else \"hang/timeout\")}')"),
+])
 print('studio patch done')
