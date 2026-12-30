@@ -95,4 +95,22 @@ patch('interrogation-studio/studio/tools/voice.py', [
      "        time.sleep(3)\n"
      "    sys.exit(f'\u274c edge-tts fail (pip3 install -U edge-tts): {(r.stderr[-300:] if r else \"hang/timeout\")}')"),
 ])
+# Court Studio: NVENC GPU encode (h264_args + beats B-roll) — falls back to libx264 if no nvenc
+patch('court-studio/studio/tools/common.py', [
+    ("    return ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20']",
+     "    try:\n"
+     "        import shutil as _sh, subprocess as _sp\n"
+     "        if _sh.which('ffmpeg'):\n"
+     "            _e = _sp.run(['ffmpeg', '-hide_banner', '-encoders'], capture_output=True, text=True).stdout\n"
+     "            if 'h264_nvenc' in _e:\n"
+     "                return ['-c:v', 'h264_nvenc', '-preset', 'p4', '-rc', 'vbr', '-cq', '22', '-b:v', '0']\n"
+     "    except Exception:\n"
+     "        pass\n"
+     "    return ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20']"),
+])
+
+patch('court-studio/studio/tools/beats.py', [
+    ("['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '19']",
+     "['-c:v', 'h264_nvenc', '-preset', 'p4', '-rc', 'vbr', '-cq', '21', '-b:v', '0']"),
+])
 print('studio patch done')
